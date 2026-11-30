@@ -35,6 +35,7 @@ interface TopBarProps {
   onSignOut?: () => void;
   isChatOpen?: boolean;
   onToggleChat?: () => void;
+  showWatermark?: boolean;
 }
 
 const ICON_BTN = "size-9 shrink-0 text-white/85 hover:bg-white/15 hover:text-white";
@@ -50,6 +51,7 @@ export function TopBar({
   onOpenReport,
   isChatOpen = false,
   onToggleChat,
+  showWatermark = true,
 }: TopBarProps) {
   const isMobile = useIsMobile();
   const { user } = useAuth();
@@ -90,12 +92,14 @@ export function TopBar({
       className="topbar glossy-topbar sticky top-0 z-50 px-2.5 py-2 shadow-md sm:px-6 sm:py-2.5 2xl:px-8 transition-all"
     >
       {/* Subtle non-interactive CITIMART watermark inside TopBar */}
-      <div
-        aria-hidden="true"
-        className="citimart-watermark absolute inset-0 flex items-center justify-center text-2xl sm:text-5xl text-white/[0.08] overflow-hidden"
-      >
-        CITIMART
-      </div>
+      {showWatermark && (
+        <div
+          aria-hidden="true"
+          className="citimart-watermark absolute inset-0 flex items-center justify-center text-2xl sm:text-5xl text-white/[0.08] overflow-hidden"
+        >
+          CITIMART
+        </div>
+      )}
 
       <div className="relative z-10 flex items-center justify-between gap-2 sm:gap-3">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3.5">

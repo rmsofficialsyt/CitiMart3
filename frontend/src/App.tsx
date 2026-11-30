@@ -111,6 +111,21 @@ export default function App() {
       return true;
     }
   });
+  const [watermarkEnabled, setWatermarkEnabled] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("citimart_watermark_enabled") !== "false";
+    } catch {
+      return true;
+    }
+  });
+  const updateWatermarkEnabled = useCallback((enabled: boolean) => {
+    setWatermarkEnabled(enabled);
+    try {
+      localStorage.setItem("citimart_watermark_enabled", String(enabled));
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
   const toggleNav = useCallback(() => {
     setNavOpen((prev) => {
       const next = !prev;
@@ -208,12 +223,14 @@ export default function App() {
   return (
     <div className="bg-background min-h-screen relative">
       {/* Subtle non-interactive CITIMART background watermark */}
-      <div
-        aria-hidden="true"
-        className="citimart-watermark fixed inset-0 z-0 flex items-center justify-center overflow-hidden text-6xl sm:text-8xl lg:text-[10rem] text-foreground/[0.03]"
-      >
-        <span className="-rotate-12">CITIMART</span>
-      </div>
+      {watermarkEnabled && (
+        <div
+          aria-hidden="true"
+          className="citimart-watermark fixed inset-0 z-0 flex items-center justify-center overflow-hidden text-6xl sm:text-8xl lg:text-[10rem] text-foreground/[0.03]"
+        >
+          <span className="-rotate-12">CITIMART</span>
+        </div>
+      )}
 
       <TopBar
         activeStores={meta?.store_names ?? []}
@@ -232,6 +249,7 @@ export default function App() {
         }}
         isChatOpen={isChatOpen}
         onToggleChat={() => setIsChatOpen((prev) => !prev)}
+        showWatermark={watermarkEnabled}
       />
 
       <div className="relative z-10 flex flex-col lg:flex-row items-start min-h-[calc(100vh-4.25rem)]">
@@ -251,6 +269,8 @@ export default function App() {
           onMobileDrawerOpenChange={setMobileDrawerOpen}
           navPosition={navPosition}
           onNavPositionChange={updateNavPosition}
+          watermarkEnabled={watermarkEnabled}
+          onWatermarkChange={updateWatermarkEnabled}
         />
 
         {/* Main Content Area */}

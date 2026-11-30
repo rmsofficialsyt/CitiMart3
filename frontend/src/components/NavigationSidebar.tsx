@@ -8,6 +8,8 @@ import {
   ChevronRight,
   ClipboardList,
   Droplets,
+  Eye,
+  EyeOff,
   History,
   Languages,
   LayoutDashboard,
@@ -76,6 +78,8 @@ interface NavigationSidebarProps {
   onMobileDrawerOpenChange?: (open: boolean) => void;
   navPosition?: NavPosition;
   onNavPositionChange?: (pos: NavPosition) => void;
+  watermarkEnabled?: boolean;
+  onWatermarkChange?: (enabled: boolean) => void;
 }
 
 const ALIGN_OPTIONS: { id: NavAlign; label: string; Icon: React.ComponentType<{ className?: string }> }[] = [
@@ -106,6 +110,8 @@ export function NavigationSidebar({
   onMobileDrawerOpenChange,
   navPosition = "left",
   onNavPositionChange,
+  watermarkEnabled = true,
+  onWatermarkChange,
 }: NavigationSidebarProps) {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
@@ -406,6 +412,43 @@ export function NavigationSidebar({
             })}
           </div>
         </div>
+
+        {/* CITIMART Watermark Toggle */}
+        {onWatermarkChange && (
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              CITIMART Watermark
+            </span>
+            <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => onWatermarkChange(true)}
+                aria-pressed={watermarkEnabled}
+                className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition border cursor-pointer ${
+                  watermarkEnabled
+                    ? "border-blue-500 bg-blue-500/20 text-blue-700 dark:text-white shadow-sm ring-1 ring-blue-500/40"
+                    : "border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Eye className="h-3.5 w-3.5" />
+                <span>Enable</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onWatermarkChange(false)}
+                aria-pressed={!watermarkEnabled}
+                className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition border cursor-pointer ${
+                  !watermarkEnabled
+                    ? "border-rose-500 bg-rose-500/15 text-rose-600 dark:text-rose-200 shadow-sm ring-1 ring-rose-500/35"
+                    : "border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <EyeOff className="h-3.5 w-3.5" />
+                <span>Disable</span>
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Language Selector */}
         <div>
