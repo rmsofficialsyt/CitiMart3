@@ -37,7 +37,7 @@ from starlette.middleware.gzip import GZipMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 
-from api.auth import get_current_user, require_admin
+from api.auth import get_current_user, require_admin, require_non_pos
 from api.routes_advisor import router as advisor_router
 from api.routes_alerts import router as alerts_router
 from api.routes_auth import router as auth_router
@@ -333,20 +333,21 @@ def favicon():
 # api/routes_daily.py::_guard. `targets` (Sales Target entry) and
 # `kpi-thresholds` (status bands) are admin-only.
 _authed = [Depends(get_current_user)]
+_non_pos = [Depends(get_current_user), Depends(require_non_pos)]
 _admin_only = [Depends(get_current_user), Depends(require_admin)]
 
 app.include_router(auth_router)  # public: POST /api/auth/login
 
 app.include_router(daily_router, dependencies=_authed)
-app.include_router(requisitions_router, dependencies=_authed)
-app.include_router(stocks_router, dependencies=_authed)
-app.include_router(staff_router, dependencies=_authed)
-app.include_router(chat_router, dependencies=_authed)
+app.include_router(requisitions_router, dependencies=_non_pos)
+app.include_router(stocks_router, dependencies=_non_pos)
+app.include_router(staff_router, dependencies=_non_pos)
+app.include_router(chat_router, dependencies=_non_pos)
 app.include_router(advisor_router, dependencies=_authed)
-app.include_router(directives_router, dependencies=_authed)
+app.include_router(directives_router, dependencies=_non_pos)
 app.include_router(charts_router, dependencies=_authed)
 app.include_router(meta_router, dependencies=_authed)
-app.include_router(notifications_router, dependencies=_authed)
+app.include_router(notifications_router, dependencies=_non_pos)
 app.include_router(targets_router, dependencies=_admin_only)
 app.include_router(kpi_thresholds_router, dependencies=_admin_only)
 app.include_router(alerts_router, dependencies=_admin_only)

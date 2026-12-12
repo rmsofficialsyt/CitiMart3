@@ -36,6 +36,7 @@ interface AiStoreAdvisorProps {
   storeCode: string;
   storeName: string;
   date: string;
+  readOnly?: boolean;
 }
 
 type Severity = AdvisorInsight["severity"];
@@ -152,7 +153,7 @@ function checklistLabel(key: string, data: AdvisorResponse, t: Translations, s: 
   return ins ? describe(ins, data, t, s).action : key;
 }
 
-export function AiStoreAdvisor({ storeCode, storeName, date }: AiStoreAdvisorProps) {
+export function AiStoreAdvisor({ storeCode, storeName, date, readOnly = false }: AiStoreAdvisorProps) {
   const { language, t } = useLanguage();
   const s = ADVISOR_STRINGS[language];
   const queryClient = useQueryClient();
@@ -202,7 +203,7 @@ export function AiStoreAdvisor({ storeCode, storeName, date }: AiStoreAdvisorPro
   const expected = data.pacing.expected_achievement_pct;
   const isLagging = data.insights.some((i) => i.id === "pace_behind" || i.id === "closing_gap");
   const isCrushing = data.insights.some((i) => i.id === "pace_ahead");
-  const canEdit = data.day_status === "open";
+  const canEdit = data.day_status === "open" && !readOnly;
   const completedCount = data.checklist.filter((c) => c.done).length;
   const progressPercent = data.checklist.length ? Math.round((completedCount / data.checklist.length) * 100) : 0;
   const dash = (v: number | null, fmt: (n: number) => string) => (v == null ? "—" : fmt(v));

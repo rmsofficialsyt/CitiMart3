@@ -48,10 +48,12 @@ const DAILY_STORES = [
 
 export default function App() {
   const navigate = useNavigate();
-  const { user, signOut } = useAuth();
+  const { user, signOut, isDemoMode } = useAuth();
 
   const isManager = user?.role === "manager";
+  const isPos = user?.role === "pos";
   const isAdmin = user?.role === "admin";
+  const isStoreLocked = isManager || isPos;
   const forcedStore: DailyStoreId | undefined = user?.storeCode
     ? DAILY_STORE_ID_BY_CODE[user.storeCode]
     : undefined;
@@ -163,15 +165,18 @@ export default function App() {
     if (hasChatLink) setIsChatOpen(true);
   }, [hasChatLink]);
 
-  const effectiveStore: DailyStoreSel = isManager && forcedStore ? forcedStore : dailyStore;
+  const effectiveStore: DailyStoreSel = isStoreLocked && forcedStore ? forcedStore : dailyStore;
   const isOverall = effectiveStore === OVERALL_STORE_ID;
 
-  // "Manual Data Entry" is manager-only and "Sales Target" is admin-only. History is for everyone.
-  const effectiveView: DailyView =
-    (isAdmin && dailyView === "manual") || (!isAdmin && dailyView === "target") ? "dashboard" : dailyView;
+  // "Manual Data Entry" is manager-only, "Sales Target" is admin-only, and "pos" is Live Dashboard only.
+  const effectiveView: DailyView = isPos
+    ? "dashboard"
+    : (isAdmin && dailyView === "manual") || (!isAdmin && dailyView === "target")
+    ? "dashboard"
+    : dailyView;
 
   const storeEntry = isOverall ? undefined : DAILY_STORES.find((s) => s.id === effectiveStore);
-  const targetStoreCode = isManager && user?.storeCode ? user.storeCode : isOverall ? "ALL" : storeEntry?.code ?? "ALL";
+  const targetStoreCode = isStoreLocked && user?.storeCode ? user.storeCode : isOverall ? "ALL" : storeEntry?.code ?? "ALL";
 
   const renderActivePage = () => {
     let content;
@@ -242,7 +247,17 @@ export default function App() {
         showReportButton={false}
         onOpenReport={() => {}}
         username={user?.username}
-        roleLabel={isAdmin ? "Administrator" : user?.storeCode ? `Manager · ${user.storeCode}` : "Manager"}
+        roleLabel={
+          isAdmin
+            ? "Administrator"
+            : isPos
+            ? user?.storeCode
+              ? `Citi Mart POS · ${user.storeCode}`
+              : "Citi Mart POS"
+            : user?.storeCode
+            ? `Manager · ${user.storeCode}`
+            : "Manager"
+        }
         onSignOut={async () => {
           await signOut();
           navigate("/", { replace: true });
@@ -250,6 +265,8 @@ export default function App() {
         isChatOpen={isChatOpen}
         onToggleChat={() => setIsChatOpen((prev) => !prev)}
         showWatermark={watermarkEnabled}
+        isDemoMode={isDemoMode}
+        onSwitchDemoRole={() => navigate("/demo")}
       />
 
       <div className="relative z-10 flex flex-col lg:flex-row items-start min-h-[calc(100vh-4.25rem)]">
@@ -260,6 +277,7 @@ export default function App() {
           effectiveView={effectiveView}
           setDailyView={setDailyView}
           isManager={isManager}
+          isPos={isPos}
           isAdmin={isAdmin}
           forcedStore={forcedStore}
           targetStoreCode={targetStoreCode}
@@ -281,7 +299,7 @@ export default function App() {
         >
           <div className="mx-auto w-full max-w-[1920px]">
           {/* Executive Directives Alert Banner from Operational Head */}
-          <BossAlertBanner />
+          {!isPos && <BossAlertBanner />}
 
           <AnimatePresence mode="wait">
             <motion.div
@@ -311,11 +329,13 @@ export default function App() {
         </main>
       </div>
 
-      <AiChatbot
-        activeStore={targetStoreCode}
-        isOpen={isChatOpen}
-        onOpenChange={setIsChatOpen}
-      />
+      {!isPos && (
+        <AiChatbot
+          activeStore={targetStoreCode}
+          isOpen={isChatOpen}
+          onOpenChange={setIsChatOpen}
+        />
+      )}
       <Toaster />
     </div>
   );

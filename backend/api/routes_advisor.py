@@ -26,7 +26,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 from pymongo.database import Database
 
-from api.auth import CurrentUser, get_current_user, require_admin, require_store_access
+from api.auth import CurrentUser, get_current_user, require_admin, require_store_access, require_write_access
 from config.settings import STORE_CODE_TO_NAME
 from db.session import get_db
 from src.advisor import actions as advisor_actions
@@ -85,7 +85,7 @@ def put_action(
     payload: ActionPayload,
     request: Request,
     db: Database = Depends(get_db),
-    user: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(require_write_access),
 ):
     require_store_access(payload.store, user)
     if payload.action_key not in ACTION_KEYS:

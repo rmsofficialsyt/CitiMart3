@@ -41,7 +41,7 @@ from src import session_store
 _bearer = HTTPBearer(auto_error=False)
 
 # app roles we accept.
-_ROLES = {"admin", "manager"}
+_ROLES = {"admin", "manager", "pos"}
 
 
 @dataclass(frozen=True)
@@ -56,6 +56,10 @@ class CurrentUser:
     @property
     def is_admin(self) -> bool:
         return self.role == "admin"
+
+    @property
+    def is_pos(self) -> bool:
+        return self.role == "pos"
 
     @property
     def is_switched(self) -> bool:
@@ -140,8 +144,8 @@ def get_current_user(
 
     if role not in _ROLES:
         raise HTTPException(status_code=403, detail="Account has no role assigned.")
-    if role == "manager" and store_code not in STORE_CODE_TO_NAME:
-        raise HTTPException(status_code=403, detail="Manager account has no valid store.")
+    if role in ("manager", "pos") and store_code not in STORE_CODE_TO_NAME:
+        raise HTTPException(status_code=403, detail="Store-scoped account has no valid store.")
     if role == "admin":
         store_code = None
 
@@ -158,6 +162,20 @@ def get_current_user(
 def require_admin(user: CurrentUser = Depends(get_current_user)) -> CurrentUser:
     if not user.is_admin:
         raise HTTPException(status_code=403, detail="Administrator access required.")
+    return user
+
+
+def require_write_access(user: CurrentUser = Depends(get_current_user)) -> CurrentUser:
+    """Reject read-only Citi Mart POS / Cashier accounts on any mutating endpoint."""
+    if user.is_pos:
+        raise HTTPException(status_code=403, detail="Citi Mart POS accounts are read-only.")
+    return user
+
+
+def require_non_pos(user: CurrentUser = Depends(get_current_user)) -> CurrentUser:
+    """Restrict Citi Mart POS / Cashier accounts to the Live Dashboard area only."""
+    if user.is_pos:
+        raise HTTPException(status_code=403, detail="Citi Mart POS accounts may only access the Live Dashboard.")
     return user
 
 

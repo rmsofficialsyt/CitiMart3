@@ -254,9 +254,11 @@ def set_password(db: Database, username: str, new_password: str) -> bool:
 def seed_password_for(username: str) -> str:
     """First-run password for one account: its <SUFFIX>_INITIAL_PASSWORD env
     var if set, else the public default in config/auth_users.DEFAULT_PASSWORDS."""
+    from config.env import get_env_str
+
     suffix = ENV_PASSWORD_SUFFIX.get(username)
     if suffix:
-        override = os.environ.get(f"{suffix}_INITIAL_PASSWORD")
+        override = get_env_str(f"{suffix}_INITIAL_PASSWORD")
         if override:
             return override
     return DEFAULT_PASSWORDS[username]

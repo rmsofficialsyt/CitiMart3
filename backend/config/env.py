@@ -19,6 +19,28 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # anchoring on this file keeps all of them reading the same .env.
 _ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 
+_DOTENV_CACHE: dict[str, str] | None = None
+
+
+def get_env_str(key: str) -> str | None:
+    """Read *key* from os.environ first, falling back to backend/.env."""
+    import os
+
+    val = os.environ.get(key)
+    if val:
+        return val
+    global _DOTENV_CACHE
+    if _DOTENV_CACHE is None:
+        _DOTENV_CACHE = {}
+        if _ENV_FILE.is_file():
+            for raw in _ENV_FILE.read_text(encoding="utf-8").splitlines():
+                line = raw.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                _DOTENV_CACHE[k.strip()] = v.strip().strip('"').strip("'")
+    return _DOTENV_CACHE.get(key) or None
+
 # The signing key the code ships with so a fresh clone + `pytest` works with
 # zero setup. It is NOT a secret -- anyone with the source can forge a token
 # signed with it -- so a real deployment MUST override JWT_SECRET. assert_

@@ -89,7 +89,7 @@ function buildMergedOperations(
 }
 
 /** Unified Logged Floor Operations table */
-export function LoggedDailyEntries({ store, date }: { store: string; date: string }) {
+export function LoggedDailyEntries({ store, date, readOnly = false }: { store: string; date: string; readOnly?: boolean }) {
   const queryClient = useQueryClient();
   const invalidateOperations = () => {
     queryClient.invalidateQueries({ queryKey: ["operations-log", store, date] });
@@ -267,7 +267,7 @@ export function LoggedDailyEntries({ store, date }: { store: string; date: strin
                 <TableHead className="whitespace-nowrap">Net Sales</TableHead>
                 <TableHead className="whitespace-nowrap">Bill Quantity (units)</TableHead>
                 <TableHead className="whitespace-nowrap">NOB</TableHead>
-                <TableHead className="text-right whitespace-nowrap">Actions</TableHead>
+                {!readOnly && <TableHead className="text-right whitespace-nowrap">Actions</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -393,6 +393,7 @@ export function LoggedDailyEntries({ store, date }: { store: string; date: strin
                     </TableCell>
 
                     {/* Actions */}
+                    {!readOnly && (
                     <TableCell className="text-right whitespace-nowrap">
                       {isEditing ? (
                         <div className="flex justify-end gap-1.5 whitespace-nowrap">
@@ -419,6 +420,7 @@ export function LoggedDailyEntries({ store, date }: { store: string; date: strin
                         </div>
                       )}
                     </TableCell>
+                    )}
                   </TableRow>
                 );
               })}

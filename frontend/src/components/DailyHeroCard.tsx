@@ -35,11 +35,12 @@ interface DailyHeroCardProps {
   storeName: string;
   data?: DailyLiveSnapshot | DailyOverallSnapshot | null;
   exportStoreCode?: string;
+  readOnly?: boolean;
 }
 
 /** The Daily Dashboard's top hero card -- Teamify-inspired personalized greeting,
  * live-ticking wall clock, store badge, Month Target summary matrix, and integrated Environmental & Trading Conditions. */
-export function DailyHeroCard({ storeName, data, exportStoreCode }: DailyHeroCardProps) {
+export function DailyHeroCard({ storeName, data, exportStoreCode, readOnly = false }: DailyHeroCardProps) {
   const [now, setNow] = useState(() => new Date());
   const { user } = useAuth();
 
@@ -80,7 +81,12 @@ export function DailyHeroCard({ storeName, data, exportStoreCode }: DailyHeroCar
 
         {/* Right Side: Active Store Pill, Live Wall Clock & Export Reports */}
         <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 sm:justify-end">
-          {exportStoreCode && <DailyExportMenu store={exportStoreCode} />}
+          {readOnly && (
+            <span className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-bold text-amber-600 dark:text-amber-300">
+              POS Read-Only View
+            </span>
+          )}
+          {!readOnly && exportStoreCode && <DailyExportMenu store={exportStoreCode} />}
 
           <div className="flex items-center gap-2 rounded-2xl border border-border bg-card/85 dark:bg-black/30 glassy:bg-white/65 px-3.5 py-2 shadow-xs">
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-orange-500/15 text-orange-600 dark:text-orange-400 border border-orange-500/35">

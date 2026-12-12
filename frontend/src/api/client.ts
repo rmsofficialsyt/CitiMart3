@@ -1,4 +1,6 @@
 import { authFetch, handleUnauthorized } from "@/auth/tokenStore";
+import { readDemoSession } from "@/auth/AuthProvider";
+import { demoApi } from "@/demo/demoApi";
 import { apiUrl } from "@/lib/apiBase";
 import { toSearchParams } from "@/lib/filterParams";
 import type {
@@ -141,7 +143,7 @@ async function deleteJSON<T>(url: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export const api = {
+const liveApi = {
   systemStatus: async (): Promise<SystemStatus & { api_roundtrip_ms: number }> => {
     const t0 = performance.now();
     const data = await getJSON<SystemStatus>("/api/meta/status");
@@ -583,3 +585,12 @@ export const api = {
   scanNotifications: () =>
     postJSON<{ created_count: number; created: any[]; errors: string[] }>("/api/notifications/scan", {}),
 };
+
+export const api: typeof liveApi = new Proxy(liveApi, {
+  get(target, prop, receiver) {
+    if (readDemoSession() && prop in demoApi) {
+      return Reflect.get(demoApi, prop, demoApi);
+    }
+    return Reflect.get(target, prop, receiver);
+  },
+});

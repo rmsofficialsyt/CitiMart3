@@ -2,7 +2,7 @@
 // same no-codegen convention as lib/types.ts). Four fixed accounts; usernames
 // never change.
 
-export type Role = "admin" | "manager";
+export type Role = "admin" | "manager" | "pos";
 export type StoreCode = "NM" | "HB" | "CHW";
 
 export interface AccountOption {
@@ -21,11 +21,20 @@ export const STORE_NAME_BY_CODE: Record<StoreCode, string> = {
   CHW: "CITIMART - CHOWRINGHEE",
 };
 
+export const POS_STORE_NAME_BY_CODE: Record<StoreCode, string> = {
+  NM: "CITIMART POS - NEW MARKET",
+  HB: "CITIMART POS - HATIBAGAN",
+  CHW: "CITIMART POS - CHOWRINGHEE",
+};
+
 export const ACCOUNT_OPTIONS: AccountOption[] = [
   { username: ADMIN_USERNAME, label: "Administrator", role: "admin", storeCode: null },
   { username: STORE_NAME_BY_CODE.NM, label: "New Market — Store Manager", role: "manager", storeCode: "NM" },
   { username: STORE_NAME_BY_CODE.HB, label: "Hatibagan — Store Manager", role: "manager", storeCode: "HB" },
   { username: STORE_NAME_BY_CODE.CHW, label: "Chowringhee — Store Manager", role: "manager", storeCode: "CHW" },
+  { username: POS_STORE_NAME_BY_CODE.NM, label: "New Market — Citi Mart POS / Cashier", role: "pos", storeCode: "NM" },
+  { username: POS_STORE_NAME_BY_CODE.HB, label: "Hatibagan — Citi Mart POS / Cashier", role: "pos", storeCode: "HB" },
+  { username: POS_STORE_NAME_BY_CODE.CHW, label: "Chowringhee — Citi Mart POS / Cashier", role: "pos", storeCode: "CHW" },
 ];
 
 // Grid of sign-in choices shown on the Landing page and the Login page (in place
@@ -42,6 +51,9 @@ export const SIGN_IN_OPTIONS: SignInOption[] = [
   { username: STORE_NAME_BY_CODE.NM, title: "CITIMART — New Market", sub: "Store manager" },
   { username: STORE_NAME_BY_CODE.HB, title: "CITIMART — Hatibagan", sub: "Store manager" },
   { username: STORE_NAME_BY_CODE.CHW, title: "CITIMART — Chowringhee", sub: "Store manager" },
+  { username: POS_STORE_NAME_BY_CODE.NM, title: "CITIMART POS — New Market", sub: "Cashier · Live Dashboard (Read-Only)" },
+  { username: POS_STORE_NAME_BY_CODE.HB, title: "CITIMART POS — Hatibagan", sub: "Cashier · Live Dashboard (Read-Only)" },
+  { username: POS_STORE_NAME_BY_CODE.CHW, title: "CITIMART POS — Chowringhee", sub: "Cashier · Live Dashboard (Read-Only)" },
 ];
 
 // NM -> "nm" etc., to line up with App.tsx's DAILY_STORES ids.

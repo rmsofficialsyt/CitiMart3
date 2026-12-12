@@ -622,7 +622,7 @@ export function Landing() {
                 </Button>
               </motion.div>
               <p className="text-xs text-slate-400 glassy:text-slate-600">
-                Internal workspace for store managers & admin
+                Internal workspace for store managers, POS &amp; admin
               </p>
             </div>
           </motion.div>
@@ -671,11 +671,36 @@ export function Landing() {
               className="lg-glass-surface relative overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-[#17111a]/90 via-slate-900/80 to-[#142040]/70 glassy:border-white/80 glassy:bg-white/65 glassy:bg-none glassy:text-slate-900 p-5 sm:p-6 backdrop-blur-xl shadow-2xl glassy:shadow-[0_20px_56px_rgba(30,58,138,0.14),inset_0_1px_0_rgba(255,255,255,0.9)] transition-shadow hover:shadow-[#b52026]/15"
             >
               {/* Store Tab Switcher & MongoDB Date Selector */}
-              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between border-b border-white/10 glassy:border-slate-300/60 pb-4">
-                <div className="flex items-center gap-1.5 rounded-xl bg-black/40 p-1.5 border border-white/15 glassy:bg-slate-200/70 glassy:border-white/80 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+              <div className="flex flex-col gap-2.5 border-b border-white/10 glassy:border-slate-300/60 pb-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 glassy:text-slate-600">
+                    Store Telemetry Feed
+                  </span>
+                  <div className="flex items-center gap-2">
+                    {heroData?.available_dates && heroData.available_dates.length > 0 && (
+                      <select
+                        value={selectedDate || heroData.recorded_date}
+                        onChange={(e) => setSelectedDate(e.target.value)}
+                        className="bg-slate-800/90 text-slate-200 text-xs border border-white/15 rounded-lg px-2.5 py-1 glassy:bg-white/85 glassy:text-slate-800 glassy:border-slate-300/80 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        title="Select date from MongoDB"
+                      >
+                        {heroData.available_dates.map((d) => (
+                          <option key={d} value={d} className="bg-slate-900 text-slate-200 glassy:bg-white glassy:text-slate-900">
+                            {fmtDateDot(d)}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-400 glassy:border-emerald-400/60 glassy:text-emerald-800 whitespace-nowrap">
+                      <Activity className="h-3 w-3 animate-pulse" /> Live Telemetry
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-xl bg-black/40 p-1.5 border border-white/15 glassy:bg-slate-200/70 glassy:border-white/80">
                   {(
                     [
-                      { id: "all", label: "Consolidated (All)", code: "ALL" },
+                      { id: "all", label: "All Stores", code: "ALL" },
                       { id: "NM", label: "New Market", code: "NM" },
                       { id: "HB", label: "Hatibagan", code: "HB" },
                       { id: "CHW", label: "Chowringhee", code: "CHW" },
@@ -687,7 +712,7 @@ export function Landing() {
                         key={tab.id}
                         type="button"
                         onClick={() => setActiveTab(tab.id)}
-                        className={`relative rounded-lg px-3 py-1.5 text-xs font-bold transition-all duration-200 whitespace-nowrap flex items-center gap-1.5 ${
+                        className={`relative rounded-lg px-2 py-1.5 text-[11px] sm:text-xs font-bold transition-all duration-200 whitespace-nowrap flex items-center justify-center gap-1.5 cursor-pointer ${
                           active
                             ? "text-white shadow-md"
                             : "text-slate-300 hover:text-white hover:bg-white/10 glassy:text-slate-700 glassy:hover:text-slate-900 glassy:hover:bg-white/75"
@@ -705,30 +730,10 @@ export function Landing() {
                         }`}>
                           {tab.code}
                         </span>
-                        <span className="relative z-10">{tab.label}</span>
+                        <span className="relative z-10 truncate">{tab.label}</span>
                       </button>
                     );
                   })}
-                </div>
-
-                <div className="flex items-center gap-2">
-                  {heroData?.available_dates && heroData.available_dates.length > 0 && (
-                    <select
-                      value={selectedDate || heroData.recorded_date}
-                      onChange={(e) => setSelectedDate(e.target.value)}
-                      className="bg-slate-800/90 text-slate-200 text-xs border border-white/15 rounded-lg px-2.5 py-1 glassy:bg-white/85 glassy:text-slate-800 glassy:border-slate-300/80 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                      title="Select date from MongoDB"
-                    >
-                      {heroData.available_dates.map((d) => (
-                        <option key={d} value={d} className="bg-slate-900 text-slate-200 glassy:bg-white glassy:text-slate-900">
-                          {fmtDateDot(d)}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-400 glassy:border-emerald-400/60 glassy:text-emerald-800 whitespace-nowrap">
-                    <Activity className="h-3 w-3 animate-pulse" /> Live Telemetry
-                  </span>
                 </div>
               </div>
 
@@ -1202,18 +1207,19 @@ export function Landing() {
           className="landing-glass-card rounded-2xl border border-rose-500/30 bg-gradient-to-r from-[#b52026]/25 via-slate-900/80 to-[#23407d]/35 glassy:bg-none p-6 sm:p-8 backdrop-blur text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-6 shadow-2xl"
         >
           <div>
-            <h3 className="text-xl font-bold text-white glassy:text-slate-900">Ready to access your store's dashboard?</h3>
+            <h3 className="text-xl font-bold text-white glassy:text-slate-900">Explore the CITIMART Live Demo</h3>
             <p className="mt-1 text-sm text-slate-300 glassy:text-slate-600">
-              Sign in with your store manager credentials or administrator account.
+              Preview the Admin, Store Manager, and Citi Mart POS dashboards with sample data — no database required.
             </p>
           </div>
           <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
             <Button
               size="lg"
               className="bg-gradient-to-r from-[#b52026] to-[#23407d] font-semibold text-white border border-white/20 shadow-lg shadow-[#b52026]/25 hover:from-[#c8252c] hover:to-[#2b4d96] shrink-0 transition-all"
-              onClick={() => navigate("/login")}
+              onClick={() => navigate("/demo")}
             >
-              Enter CITIMART Portal <ArrowRight className="ml-2 h-4 w-4" />
+              <Sparkles className="mr-2 h-4 w-4" />
+              Live Demo <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </motion.div>
         </motion.section>

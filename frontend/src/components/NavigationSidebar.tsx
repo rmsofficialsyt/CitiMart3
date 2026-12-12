@@ -69,6 +69,7 @@ interface NavigationSidebarProps {
   effectiveView: DailyView;
   setDailyView: (view: DailyView) => void;
   isManager: boolean;
+  isPos?: boolean;
   isAdmin: boolean;
   forcedStore?: DailyStoreId;
   targetStoreCode: string;
@@ -101,6 +102,7 @@ export function NavigationSidebar({
   effectiveView,
   setDailyView,
   isManager,
+  isPos = false,
   isAdmin,
   forcedStore,
   targetStoreCode,
@@ -140,8 +142,13 @@ export function NavigationSidebar({
     }
   };
 
+  const isStoreLocked = isManager || isPos;
   const roleLabel = isAdmin
     ? "Administrator"
+    : isPos
+    ? user?.storeCode
+      ? `Citi Mart POS · ${user.storeCode}`
+      : "Citi Mart POS"
     : user?.storeCode
     ? `Manager · ${user.storeCode}`
     : "Manager";
@@ -168,15 +175,17 @@ export function NavigationSidebar({
 
   const isOverall = effectiveStore === OVERALL_STORE_ID;
 
-  const viewItems: { id: DailyView; label: string; Icon: React.ComponentType<{ className?: string }>; tag: string }[] = [
-    { id: "dashboard", label: t.navDashboard || "Dashboard", Icon: LayoutDashboard, tag: "Live" },
-    ...(!isAdmin && !isOverall ? [{ id: "manual" as DailyView, label: t.navManualEntry || "Manual Data Entry", Icon: ClipboardList, tag: "Form" }] : []),
-    ...(isAdmin && !isOverall ? [{ id: "target" as DailyView, label: t.navSalesTarget || "Sales Target", Icon: Target, tag: "Admin" }] : []),
-    { id: "history", label: t.navHistory || "History and Analysis", Icon: History, tag: "Analysis" },
-    { id: "requisition", label: "Product Requisition", Icon: PackagePlus, tag: "Slip" },
-    { id: "stocks", label: "Stocks Management", Icon: Boxes, tag: "Inventory" },
-    { id: "staff", label: "Staff Management", Icon: Users, tag: "Roster" },
-  ];
+  const viewItems: { id: DailyView; label: string; Icon: React.ComponentType<{ className?: string }>; tag: string }[] = isPos
+    ? [{ id: "dashboard", label: t.navDashboard || "Dashboard", Icon: LayoutDashboard, tag: "Read-Only" }]
+    : [
+        { id: "dashboard", label: t.navDashboard || "Dashboard", Icon: LayoutDashboard, tag: "Live" },
+        ...(!isAdmin && !isOverall ? [{ id: "manual" as DailyView, label: t.navManualEntry || "Manual Data Entry", Icon: ClipboardList, tag: "Form" }] : []),
+        ...(isAdmin && !isOverall ? [{ id: "target" as DailyView, label: t.navSalesTarget || "Sales Target", Icon: Target, tag: "Admin" }] : []),
+        { id: "history", label: t.navHistory || "History and Analysis", Icon: History, tag: "Analysis" },
+        { id: "requisition", label: "Product Requisition", Icon: PackagePlus, tag: "Slip" },
+        { id: "stocks", label: "Stocks Management", Icon: Boxes, tag: "Inventory" },
+        { id: "staff", label: "Staff Management", Icon: Users, tag: "Roster" },
+      ];
 
   const userInitial = user?.username ? user.username.charAt(0).toUpperCase() : "U";
   const assignedStoreLabel =
@@ -574,7 +583,7 @@ export function NavigationSidebar({
 
             {/* Store Selector Circular Icons */}
             <div className={`flex flex-row ${isHorizontal ? "" : "lg:flex-col"} items-center gap-1.5`}>
-              {!isManager ? (
+              {!isStoreLocked ? (
                 storeNavItems.map((item) => {
                   const active = effectiveStore === item.id;
                   return (
@@ -803,7 +812,7 @@ export function NavigationSidebar({
                       <span className="text-[10px] font-mono text-muted-foreground font-semibold">{targetStoreCode}</span>
                     </div>
 
-                    {!isManager ? (
+                    {!isStoreLocked ? (
                       <div className="flex flex-col gap-1">
                         {storeNavItems.map((item) => {
                           const active = effectiveStore === item.id;
@@ -1104,7 +1113,7 @@ export function NavigationSidebar({
 
                     {/* Center: Stores + Modules */}
                     <div className="flex flex-1 min-w-0 items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-                      {!isManager &&
+                      {!isStoreLocked &&
                         storeNavItems.map((item) => {
                           const active = effectiveStore === item.id;
                           return (

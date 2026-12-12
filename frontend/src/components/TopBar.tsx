@@ -36,6 +36,8 @@ interface TopBarProps {
   isChatOpen?: boolean;
   onToggleChat?: () => void;
   showWatermark?: boolean;
+  isDemoMode?: boolean;
+  onSwitchDemoRole?: () => void;
 }
 
 const ICON_BTN = "size-9 shrink-0 text-white/85 hover:bg-white/15 hover:text-white";
@@ -52,10 +54,13 @@ export function TopBar({
   isChatOpen = false,
   onToggleChat,
   showWatermark = true,
+  isDemoMode = false,
+  onSwitchDemoRole,
 }: TopBarProps) {
   const isMobile = useIsMobile();
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
+  const isPos = user?.role === "pos";
   const [metaOpen, setMetaOpen] = useState(false);
   const [calculatorOpen, setCalculatorOpen] = useState(false);
   const { t } = useLanguage();
@@ -177,6 +182,19 @@ export function TopBar({
             </Button>
           )}
 
+          {isDemoMode && (
+            <button
+              type="button"
+              onClick={onSwitchDemoRole}
+              title="Demo Mode uses synthetic sample data (no MongoDB). Click to switch demo role."
+              className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/60 bg-amber-400/20 px-2.5 py-1 text-[10px] sm:text-xs font-bold text-amber-100 hover:bg-amber-400/30 transition-colors cursor-pointer"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-300 animate-pulse" />
+              <span>DEMO · Sample Data</span>
+              <span className="hidden sm:inline underline decoration-amber-200/70">Switch Role</span>
+            </button>
+          )}
+
           {/* Retail Business Calculator Button */}
           <Button
             variant="ghost"
@@ -193,13 +211,13 @@ export function TopBar({
           <SystemStatusIndicators />
 
           {/* Role-scoped Operational & Log Agent Notifications */}
-          <NotificationBell />
+          {!isPos && <NotificationBell />}
 
           {/* Admin-only WhatsApp AI Sales Alerts */}
           {isAdmin && <WhatsAppAlertsModal />}
 
           {/* AI Retail Co-Pilot Circular Button */}
-          {onToggleChat && (
+          {!isPos && onToggleChat && (
             <motion.button
               whileHover={{ scale: 1.08 }}
               whileTap={{ scale: 0.92 }}
@@ -223,7 +241,7 @@ export function TopBar({
           )}
 
           {/* Operational Head Avatar & Directives Button */}
-          <BossAvatarButton className="mr-0.5" />
+          {!isPos && <BossAvatarButton className="mr-0.5" />}
         </div>
       </div>
 

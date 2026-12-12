@@ -15,7 +15,7 @@ from datetime import date, datetime, time
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, Response
 from pymongo.database import Database
 
-from api.auth import CurrentUser, get_current_user, require_admin, require_store_access
+from api.auth import CurrentUser, get_current_user, require_admin, require_non_pos, require_store_access, require_write_access
 from config.kpi_thresholds import (
     achievement_status,
     atv_status,
@@ -340,7 +340,7 @@ def _parse_bill_numbers(payload: dict) -> tuple[float, float]:
 def add_bill_log_entry(
     payload: dict = Body(...),
     db: Database = Depends(get_db),
-    user: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(require_write_access),
 ):
     store = _guard(payload, user)
     date_str = str(payload.get("date", "")).strip()
@@ -361,7 +361,7 @@ def add_bill_log_entry(
 def update_bill_log_entry(
     payload: dict = Body(...),
     db: Database = Depends(get_db),
-    user: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(require_write_access),
 ):
     store = _guard(payload, user)
     try:
@@ -385,7 +385,7 @@ def delete_bill_log_entry(
     store: str = Query(...),
     row: int = Query(...),
     db: Database = Depends(get_db),
-    user: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(require_write_access),
 ):
     _guard(store, user)
     deleted = daily_dashboard_store.delete_bill_entry(db, store, row)
@@ -411,7 +411,7 @@ def get_footfall_log(
 def add_footfall_log_entry(
     payload: dict = Body(...),
     db: Database = Depends(get_db),
-    user: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(require_write_access),
 ):
     store = _guard(payload, user)
     date_str = str(payload.get("date", "")).strip()
@@ -432,7 +432,7 @@ def add_footfall_log_entry(
 def update_footfall_log_entry(
     payload: dict = Body(...),
     db: Database = Depends(get_db),
-    user: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(require_write_access),
 ):
     store = _guard(payload, user)
     try:
@@ -456,7 +456,7 @@ def delete_footfall_log_entry(
     store: str = Query(...),
     row: int = Query(...),
     db: Database = Depends(get_db),
-    user: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(require_write_access),
 ):
     _guard(store, user)
     deleted = daily_dashboard_store.delete_footfall_entry(db, store, row)
@@ -482,7 +482,7 @@ def get_nob_log(
 def add_nob_log_entry(
     payload: dict = Body(...),
     db: Database = Depends(get_db),
-    user: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(require_write_access),
 ):
     store = _guard(payload, user)
     date_str = str(payload.get("date", "")).strip()
@@ -503,7 +503,7 @@ def add_nob_log_entry(
 def update_nob_log_entry(
     payload: dict = Body(...),
     db: Database = Depends(get_db),
-    user: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(require_write_access),
 ):
     store = _guard(payload, user)
     try:
@@ -527,7 +527,7 @@ def delete_nob_log_entry(
     store: str = Query(...),
     row: int = Query(...),
     db: Database = Depends(get_db),
-    user: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(require_write_access),
 ):
     _guard(store, user)
     deleted = daily_dashboard_store.delete_nob_entry(db, store, row)
@@ -540,7 +540,7 @@ def delete_nob_log_entry(
 def save_daily_entry(
     payload: dict = Body(...),
     db: Database = Depends(get_db),
-    user: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(require_write_access),
 ):
     """Manual Daily Entry's Update/Final Submission action -- both buttons
     call this. reason is optional (None if omitted from the payload): a
@@ -573,7 +573,7 @@ def get_daily_report(
     start: str | None = Query(None, description="Inclusive first date (YYYY-MM-DD); omit for every recorded date"),
     end: str | None = Query(None, description="Inclusive last date (YYYY-MM-DD); omit for every recorded date"),
     db: Database = Depends(get_db),
-    user: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(require_non_pos),
 ):
     """Per-store Daily Operations export. Covers every recorded date by
     default, or the inclusive `start`..`end` window when either is supplied
@@ -615,7 +615,7 @@ def get_daily_report(
 @router.post("/report/jobs", status_code=202)
 def create_report_job(
     payload: dict = Body(...),
-    user: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(require_write_access),
 ):
     store = _guard(str(payload.get("store", "")).strip(), user)
     fmt = str(payload.get("format", "xlsx"))
@@ -639,7 +639,7 @@ def create_report_job(
 
 
 @router.get("/report/jobs/{job_id}")
-def get_report_job(job_id: str, user: CurrentUser = Depends(get_current_user)):
+def get_report_job(job_id: str, user: CurrentUser = Depends(require_non_pos)):
     """Status while pending; the file itself once completed. Owner-only: a
     job belonging to anyone else answers exactly like a missing one (AC-02),
     and store access is re-checked in case the caller's scope changed."""
@@ -670,7 +670,7 @@ def get_report_job(job_id: str, user: CurrentUser = Depends(get_current_user)):
 def get_history_dates(
     store: str = Query("ALL", description="Store code e.g. NM, HB, CHW, or ALL"),
     db: Database = Depends(get_db),
-    user: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(require_non_pos),
 ):
     """List all available historical dates for a store (or ALL stores for admin),
     sorted descending with summary stats."""
@@ -686,7 +686,7 @@ def get_history_details(
     store: str = Query(..., description="Store code e.g. NM, HB, CHW, or ALL"),
     date: str = Query(..., description="YYYY-MM-DD"),
     db: Database = Depends(get_db),
-    user: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(require_non_pos),
 ):
     """Detailed time-slot wise logs (footfall, billing details, sales/NOB) for
     a specific date and store."""
@@ -704,7 +704,7 @@ def get_history_range(
     start_date: str = Query(..., description="YYYY-MM-DD"),
     end_date: str = Query(..., description="YYYY-MM-DD"),
     db: Database = Depends(get_db),
-    user: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(require_non_pos),
 ):
     """Detailed multi-day metrics, daily trends, aggregated time slots, and logs
     across a date range."""

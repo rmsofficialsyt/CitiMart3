@@ -201,7 +201,7 @@ export function LoginPage() {
         initial={{ opacity: 0, y: 20, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        className={`lg-glass-surface relative w-full overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-b from-slate-900/95 via-[#0f1628]/90 to-[#162244]/60 glassy:border-white/80 glassy:bg-white/65 glassy:bg-none p-4 backdrop-blur-2xl shadow-2xl glassy:shadow-[0_24px_64px_rgba(30,58,138,0.16),inset_0_1px_0_rgba(255,255,255,0.9)] transition-[max-width] duration-300 sm:p-8 ${!account ? "max-w-2xl 2xl:max-w-3xl" : "max-w-lg 2xl:max-w-xl"
+        className={`lg-glass-surface relative w-full overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-b from-slate-900/95 via-[#0f1628]/90 to-[#162244]/60 glassy:border-white/80 glassy:bg-white/65 glassy:bg-none p-4 backdrop-blur-2xl shadow-2xl glassy:shadow-[0_24px_64px_rgba(30,58,138,0.16),inset_0_1px_0_rgba(255,255,255,0.9)] transition-[max-width] duration-300 sm:p-8 ${!account ? "max-w-3xl 2xl:max-w-4xl" : "max-w-lg 2xl:max-w-xl"
           }`}
       >
         {/* Flush Glossy Red-Blue TopBar inside card (No Watermark, No Divider) */}
@@ -280,9 +280,19 @@ export function LoginPage() {
 
               <AccountPicker />
 
-              <div className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-slate-400 glassy:text-slate-600 pt-2">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-                <span>Protected by role-scoped access control</span>
+              <div className="mt-4 flex flex-col items-center gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => navigate("/demo")}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 glassy:border-amber-400 glassy:bg-amber-50 glassy:text-amber-800 cursor-pointer transition-colors"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>Open Direct Demo Mode (No MongoDB Required)</span>
+                </button>
+                <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400 glassy:text-slate-600">
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                  <span>Protected by role-scoped access control</span>
+                </div>
               </div>
             </motion.div>
           ) : (

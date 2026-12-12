@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { type Role, type StoreCode } from "@/lib/authUsers";
+import { ACCOUNT_OPTIONS, ADMIN_USERNAME, type Role, type StoreCode } from "@/lib/authUsers";
 import { API_BASE_URL, apiUrl } from "@/lib/apiBase";
 import { refreshSession, setAuthToken, setRefreshHandler, setUnauthorizedHandler } from "@/auth/tokenStore";
 
@@ -16,7 +16,9 @@ interface AuthContextShape {
   token: string | null;
   loading: boolean;
   isSwitchedFromAdmin: boolean;
+  isDemoMode: boolean;
   signIn: (username: string, password: string) => Promise<void>;
+  signInDemo: (role: Role, storeCode?: StoreCode | null) => void;
   switchAccount: (targetUsername?: string) => Promise<void>;
   signOut: () => Promise<void>;
   /** Force a token refresh now (normally automatic). */
@@ -28,6 +30,21 @@ const AuthContext = createContext<AuthContextShape | null>(null);
 // Pre-session-registry builds kept the 12h access token here. Tokens no
 // longer touch storage (AUTH-05); the key is only cleared on load.
 const LEGACY_LS_KEY = "citimart.auth";
+export const DEMO_SESSION_KEY = "citimart.demo_session";
+
+export function readDemoSession(): AuthUser | null {
+  try {
+    const raw = sessionStorage.getItem(DEMO_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AuthUser;
+    if (parsed.role === "admin" || parsed.role === "manager" || parsed.role === "pos") {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 /** Shape of /api/auth/login, /refresh and /switch-account responses. */
 interface SessionResponse {
@@ -58,11 +75,11 @@ function decodeClaims(token: string): Record<string, unknown> | null {
 function userFromToken(token: string): AuthUser | null {
   const claims = decodeClaims(token);
   const role = claims?.role as Role | undefined;
-  if (role !== "admin" && role !== "manager") return null;
+  if (role !== "admin" && role !== "manager" && role !== "pos") return null;
   return {
     username: (claims?.username as string) ?? "",
     role,
-    storeCode: role === "manager" ? ((claims?.store_code as StoreCode) ?? null) : null,
+    storeCode: role === "manager" || role === "pos" ? ((claims?.store_code as StoreCode) ?? null) : null,
     switchedFrom: (claims?.switched_from as string) ?? null,
   };
 }
@@ -73,6 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isDemoMode, setIsDemoMode] = useState(false);
   const refreshTokenRef = useRef<string | null>(null);
   const renewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -86,6 +104,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (renewTimer.current) clearTimeout(renewTimer.current);
     renewTimer.current = null;
     refreshTokenRef.current = null;
+    try {
+      sessionStorage.removeItem(DEMO_SESSION_KEY);
+    } catch {
+      // ignore
+    }
+    setIsDemoMode(false);
     apply(null);
   }, [apply]);
 
@@ -141,6 +165,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       /* storage disabled -- nothing to clean */
     }
+    const demoUser = readDemoSession();
+    if (demoUser) {
+      setIsDemoMode(true);
+      setUser(demoUser);
+      setToken("demo-token");
+      setAuthToken("demo-token");
+      setLoading(false);
+      return;
+    }
+    if (window.location.pathname === "/demo") {
+      apply(null);
+      setLoading(false);
+      return;
+    }
     void refreshSession().then((ok) => {
       if (cancelled) return;
       if (!ok) apply(null);
@@ -178,8 +216,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [install],
   );
 
+  const signInDemo = useCallback(
+    (role: Role, storeCode: StoreCode | null = null) => {
+      if (renewTimer.current) clearTimeout(renewTimer.current);
+      renewTimer.current = null;
+      refreshTokenRef.current = null;
+      const option =
+        ACCOUNT_OPTIONS.find((a) => a.role === role && (role === "admin" || a.storeCode === storeCode)) ??
+        ACCOUNT_OPTIONS[0];
+      const demoUser: AuthUser = {
+        username: option.username,
+        role: option.role,
+        storeCode: option.storeCode,
+        switchedFrom: null,
+      };
+      try {
+        sessionStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(demoUser));
+      } catch {
+        // ignore
+      }
+      setIsDemoMode(true);
+      setUser(demoUser);
+      setToken("demo-token");
+      setAuthToken("demo-token");
+    },
+    [],
+  );
+
   const switchAccount = useCallback(
     async (targetUsername?: string) => {
+      if (isDemoMode) {
+        const target =
+          ACCOUNT_OPTIONS.find((a) => a.username === targetUsername) ??
+          ACCOUNT_OPTIONS.find((a) => a.username === ADMIN_USERNAME)!;
+        signInDemo(target.role, target.storeCode);
+        return;
+      }
       const payload = targetUsername ? { username: targetUsername } : {};
       const res = await fetch(apiUrl("/api/auth/switch-account"), {
         method: "POST",
@@ -200,6 +272,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    if (isDemoMode) {
+      clearSession();
+      return;
+    }
     // Server-side revocation first (AUTH-05); clear locally regardless of
     // whether the network call succeeds.
     try {
@@ -225,8 +301,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSession]);
 
   const value = useMemo<AuthContextShape>(
-    () => ({ user, token, loading, isSwitchedFromAdmin, signIn, switchAccount, signOut, refreshSession }),
-    [user, token, loading, isSwitchedFromAdmin, signIn, switchAccount, signOut],
+    () => ({ user, token, loading, isSwitchedFromAdmin, isDemoMode, signIn, signInDemo, switchAccount, signOut, refreshSession }),
+    [user, token, loading, isSwitchedFromAdmin, isDemoMode, signIn, signInDemo, switchAccount, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

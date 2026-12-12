@@ -9,6 +9,7 @@ import App from "./App.tsx";
 import { AuthProvider } from "@/auth/AuthProvider";
 import { ProtectedRoute } from "@/auth/ProtectedRoute";
 import { LanguageProvider } from "@/context/LanguageContext";
+import { DemoLoginPage } from "@/pages/DemoLoginPage";
 import { Landing } from "@/pages/Landing";
 import { LoginPage } from "@/pages/LoginPage";
 import "./index.css";
@@ -51,6 +52,7 @@ createRoot(document.getElementById("root")!).render(
                 <Routes>
                   <Route path="/" element={<Landing />} />
                   <Route path="/login" element={<LoginPage />} />
+                  <Route path="/demo" element={<DemoLoginPage />} />
                   <Route element={<ProtectedRoute />}>
                     <Route path="/app/*" element={<App />} />
                   </Route>

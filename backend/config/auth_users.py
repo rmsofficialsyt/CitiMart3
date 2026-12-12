@@ -25,12 +25,17 @@ from __future__ import annotations
 import os
 import secrets
 
+from config.env import get_env_str
 from config.settings import STORE_CODE_TO_NAME
 
 ADMIN_USERNAME = "ADMINISTRATOR"
 
-# store_code -> the manager username shown on the login screen.
+# store_code -> the manager / POS username shown on the login screen.
 MANAGER_USERNAME_BY_STORE = {code: name for code, name in STORE_CODE_TO_NAME.items()}
+POS_USERNAME_BY_STORE = {
+    code: f"CITIMART POS - {name.removeprefix('CITIMART - ')}"
+    for code, name in STORE_CODE_TO_NAME.items()
+}
 
 # username -> (role, store_code | None)
 AUTH_USERS: dict[str, tuple[str, str | None]] = {
@@ -38,13 +43,16 @@ AUTH_USERS: dict[str, tuple[str, str | None]] = {
 }
 for _code, _name in STORE_CODE_TO_NAME.items():
     AUTH_USERS[_name] = ("manager", _code)
+for _code, _pos_name in POS_USERNAME_BY_STORE.items():
+    AUTH_USERS[_pos_name] = ("pos", _code)
 
 # username -> the <SUFFIX> in the <SUFFIX>_INITIAL_PASSWORD env var that
 # supplies that account's first-run seed password.
 ENV_PASSWORD_SUFFIX: dict[str, str] = {ADMIN_USERNAME: "ADMIN"}
 for _username, (_role, _store_code) in AUTH_USERS.items():
     if _store_code:
-        ENV_PASSWORD_SUFFIX[_username] = f"MANAGER_{_store_code}"
+        prefix = "POS" if _role == "pos" else "MANAGER"
+        ENV_PASSWORD_SUFFIX[_username] = f"{prefix}_{_store_code}"
 
 
 def _generate_fallback_password() -> str:
@@ -79,7 +87,7 @@ def get_seed_password(username: str) -> str:
     """
     suffix = ENV_PASSWORD_SUFFIX.get(username)
     if suffix:
-        override = os.environ.get(f"{suffix}_INITIAL_PASSWORD")
+        override = get_env_str(f"{suffix}_INITIAL_PASSWORD")
         if override:
             return override
     return _get_fallback_password(username)

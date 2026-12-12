@@ -66,6 +66,7 @@ function StoreDailyDashboard({ store }: { store: StoreCode }) {
   const gaugeFilters: FilterState = { ...emptyFilterState(), stores: [store], start: today, end: today };
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
+  const isPos = user?.role === "pos";
   const queryClient = useQueryClient();
 
   // Admin-only: the red/yellow/green band editor on the five ratio cards.
@@ -94,11 +95,11 @@ function StoreDailyDashboard({ store }: { store: StoreCode }) {
 
   return (
     <div className="space-y-6">
-      <DailyHeroCard storeName={storeName} data={data} exportStoreCode={store} />
+      <DailyHeroCard storeName={storeName} data={data} exportStoreCode={store} readOnly={isPos} />
 
       {/* AI Store Intelligence & Decision Advisor */}
       {data && (
-        <AiStoreAdvisor storeCode={store} storeName={storeName} date={today} />
+        <AiStoreAdvisor storeCode={store} storeName={storeName} date={today} readOnly={isPos} />
       )}
 
       {/* Target Adjustment Alert */}
@@ -209,7 +210,7 @@ function StoreDailyDashboard({ store }: { store: StoreCode }) {
       </div>
 
       {/* Level 4: Logged Floor Operations (Unified Logged Daily Entries) */}
-      <LoggedDailyEntries store={store} date={today} />
+      <LoggedDailyEntries store={store} date={today} readOnly={isPos} />
     </div>
   );
 }
